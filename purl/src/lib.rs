@@ -9,8 +9,6 @@ pub use builder::*;
 pub use package_type::*;
 pub use parse::*;
 pub use qualifiers::Qualifiers;
-#[cfg(feature = "smartstring")]
-use smartstring::{LazyCompact, SmartString, SmartStringMode};
 
 mod builder;
 mod format;
@@ -19,23 +17,13 @@ mod package_type;
 mod parse;
 pub mod qualifiers;
 
-/// A string that may be stored inline instead of on the heap.
-///
-/// PURLs may contain many small strings so this saves on heap allocations.
-// This needs to be public because it gets exposed in some methods of Qualifiers.
-#[cfg(feature = "smartstring")]
-pub type SmallString = SmartString<LazyCompact>;
-// When compiling without smartstring we'll just use regular Strings.
-#[cfg(not(feature = "smartstring"))]
-type SmallString = String;
-
 /// A type that provides package-type-specific behavior.
 ///
 /// If it supports your requirements, you can use or extend [`PackageType`].
 /// (see also [`Purl`])
 ///
 /// If you don't care about package-type-specific behavior, you can use
-/// [`String`], [`Cow<str>`], or [`SmallString`].
+/// [`String`], [`Cow<str>`], or [`String`].
 ///
 /// # Example
 ///
@@ -178,27 +166,6 @@ impl PurlShape for Cow<'_, str> {
 
 /// A generic [`PurlShape`] that can support any package type but does not
 /// provide any type-specific functionality.
-///
-/// Without type-specific functionality, it's possible to create PURLs that have
-/// incorrect capitalization or are missing a required namespace or required
-/// qualifiers.
-#[cfg(feature = "smartstring")]
-impl<M> PurlShape for SmartString<M>
-where
-    M: SmartStringMode,
-{
-    type Error = ParseError;
-
-    fn package_type(&self) -> Cow<'_, str> {
-        Cow::Borrowed(self)
-    }
-
-    fn finish(&mut self, _parts: &mut PurlParts) -> Result<(), Self::Error> {
-        str_preview_mut(self)?;
-        Ok(())
-    }
-}
-
 fn str_preview_mut(s: &mut str) -> Result<(), ParseError> {
     if !is_valid_package_type(s) {
         return Err(ParseError::InvalidPackageType);
@@ -212,15 +179,15 @@ fn str_preview_mut(s: &mut str) -> Result<(), ParseError> {
 #[must_use]
 pub struct PurlParts {
     /// The namespace.
-    pub namespace: SmallString,
+    pub namespace: String,
     /// The name.
-    pub name: SmallString,
+    pub name: String,
     /// The version.
-    pub version: SmallString,
+    pub version: String,
     /// The qualifiers.
     pub qualifiers: Qualifiers,
     /// The subpath.
-    pub subpath: SmallString,
+    pub subpath: String,
 }
 
 /// An immutable PURL.
@@ -258,7 +225,7 @@ impl<T> GenericPurl<T> {
     /// Create a new [`PurlBuilder`].
     pub fn builder<S>(package_type: T, name: S) -> GenericPurlBuilder<T>
     where
-        SmallString: From<S>,
+        String: From<S>,
         T: PurlShape,
     {
         GenericPurlBuilder::new(package_type, name)
@@ -283,7 +250,7 @@ impl<T> GenericPurl<T> {
     /// to set the additional required fields.
     pub fn new<S>(package_type: T, name: S) -> Result<Self, T::Error>
     where
-        SmallString: From<S>,
+        String: From<S>,
         T: PurlShape,
     {
         Self::builder(package_type, name).build()
@@ -415,8 +382,8 @@ fn is_valid_package_type(package_type: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || ALLOWED_SPECIAL_CHARS.contains(&c))
 }
 
-/// Try to convert a `SmallString` to lowercase without allocating.
-fn lowercase_in_place(s: &mut SmallString) {
+/// Try to convert a `String` to lowercase without allocating.
+fn lowercase_in_place(s: &mut String) {
     enum State {
         Lower,
         MixedAscii,
@@ -444,8 +411,8 @@ fn lowercase_in_place(s: &mut SmallString) {
     }
 }
 
-/// Try to convert a `&str` to a lowercase `SmallString` without allocating.
-fn copy_as_lowercase(s: &str) -> SmallString {
+/// Try to convert a `&str` to a lowercase `String` without allocating.
+fn copy_as_lowercase(s: &str) -> String {
     enum State {
         Lower,
         MixedAscii,
@@ -463,9 +430,9 @@ fn copy_as_lowercase(s: &str) -> SmallString {
         }
     }
     match state {
-        State::Lower => SmallString::from(s),
+        State::Lower => String::from(s),
         State::MixedAscii => {
-            let mut v = SmallString::from(s);
+            let mut v = String::from(s);
             v.make_ascii_lowercase();
             v
         },
@@ -542,7 +509,7 @@ mod tests {
 
     #[test]
     fn smallstring_shape_converts_to_lower() {
-        let purl = GenericPurlBuilder::new(SmallString::from("TEST"), "name")
+        let purl = GenericPurlBuilder::new(String::from("TEST"), "name")
             .build()
             .expect("Could not build PURL");
         assert_eq!("test", purl.package_type());
@@ -551,7 +518,7 @@ mod tests {
 
     #[test]
     fn smallstring_shape_disallows_invalid_names() {
-        let error = GenericPurlBuilder::new(SmallString::from("!"), "name")
+        let error = GenericPurlBuilder::new(String::from("!"), "name")
             .build()
             .expect_err("Build with invalid type should have failed");
         assert!(matches!(error, ParseError::InvalidPackageType), "Got unexpected error {}", error,);
@@ -573,21 +540,21 @@ mod tests {
 
     #[test]
     fn lowercase_in_place_when_lower_does_nothing() {
-        let mut lower = SmallString::from("a");
+        let mut lower = String::from("a");
         lowercase_in_place(&mut lower);
         assert_eq!("a", &lower);
     }
 
     #[test]
     fn lowercase_in_place_when_upper_ascii_lowercases() {
-        let mut lower = SmallString::from("A");
+        let mut lower = String::from("A");
         lowercase_in_place(&mut lower);
         assert_eq!("a", &lower);
     }
 
     #[test]
     fn lowercase_in_place_when_upper_unicode_lowercases() {
-        let mut lower = SmallString::from("Æ");
+        let mut lower = String::from("Æ");
         lowercase_in_place(&mut lower);
         assert_eq!("æ", &lower);
     }

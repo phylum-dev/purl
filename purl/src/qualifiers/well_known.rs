@@ -8,7 +8,7 @@ use std::ops::Deref;
 
 use hex::{FromHex, ToHex};
 
-use crate::{copy_as_lowercase, ParseError, SmallString};
+use crate::{copy_as_lowercase, ParseError};
 
 pub mod gem;
 pub mod maven;
@@ -45,7 +45,7 @@ macro_rules! str_ref_qualifier {
             }
         }
 
-        impl<'a> From<$type_name<'a>> for $crate::SmallString {
+        impl<'a> From<$type_name<'a>> for std::string::String {
             fn from(value: $type_name<'a>) -> Self {
                 Self::from(<&'a str>::from(value))
             }
@@ -97,7 +97,7 @@ str_ref_qualifier!(FileName, "file_name", "file name");
 /// ```
 #[derive(Clone, Debug, Default)]
 pub struct Checksum<'a> {
-    algorithms: HashMap<SmallString, Cow<'a, str>>,
+    algorithms: HashMap<String, Cow<'a, str>>,
 }
 
 impl KnownQualifierKey for Checksum<'_> {
@@ -127,7 +127,7 @@ impl<'a> TryFrom<&'a str> for Checksum<'a> {
     }
 }
 
-impl<'a> TryFrom<Checksum<'a>> for SmallString {
+impl<'a> TryFrom<Checksum<'a>> for String {
     type Error = ParseError;
 
     fn try_from(value: Checksum<'a>) -> Result<Self, Self::Error> {
@@ -150,7 +150,7 @@ impl<'a> TryFrom<Checksum<'a>> for SmallString {
             v.push(':');
             v.extend(bytes.chars().map(|c| c.to_ascii_lowercase()));
         }
-        Ok(SmallString::from(v))
+        Ok(v)
     }
 }
 
@@ -233,7 +233,7 @@ impl<'a> IntoIterator for &'a Checksum<'a> {
 /// An iterator over the hash algorithm names and values in a [`Checksum`]
 /// qualifier.
 #[derive(Debug)]
-pub struct ChecksumIter<'a>(HashMapIter<'a, SmallString, Cow<'a, str>>);
+pub struct ChecksumIter<'a>(HashMapIter<'a, String, Cow<'a, str>>);
 
 /// A hash value in a [`Checksum`] qualifier.
 #[derive(Clone, Copy, Debug, Hash, Eq, PartialEq, PartialOrd, Ord)]
@@ -324,7 +324,7 @@ mod tests {
         fn get_raw_when_set_gets_whatever_value() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("x"),
+                    String::from("hash1") => Cow::Borrowed("x"),
                 },
             };
             assert_eq!(Some("x"), checksums.get_raw("hash1"));
@@ -347,7 +347,7 @@ mod tests {
         fn get_when_set_and_valid_returns_value() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("000102"),
+                    String::from("hash1") => Cow::Borrowed("000102"),
                 },
             };
             assert_eq!(
@@ -360,7 +360,7 @@ mod tests {
         fn get_when_set_and_invalid_returns_error() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
             let error = checksums.get::<Vec<u8>>("hash1").unwrap_err();
@@ -377,7 +377,7 @@ mod tests {
         fn algorithms_returns_algorithms() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
             let algorithms: Vec<_> = checksums.algorithms().collect();
@@ -388,7 +388,7 @@ mod tests {
         fn insert_raw_when_already_set_replaces() {
             let mut checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
             checksums.insert_raw("hash1", "yy".to_owned());
@@ -399,7 +399,7 @@ mod tests {
         fn insert_raw_when_already_set_with_different_case_replaces() {
             let mut checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
             checksums.insert_raw("HASH1", "yy".to_owned());
@@ -431,7 +431,7 @@ mod tests {
         fn remove_removes() {
             let mut checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
             checksums.remove("hash1");
@@ -462,10 +462,10 @@ mod tests {
         fn try_into_str_when_non_hex_returns_error() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("xx"),
+                    String::from("hash1") => Cow::Borrowed("xx"),
                 },
             };
-            let error = SmallString::try_from(checksums).unwrap_err();
+            let error = String::try_from(checksums).unwrap_err();
             assert!(matches!(error, ParseError::InvalidQualifier));
         }
 
@@ -473,16 +473,16 @@ mod tests {
         fn try_into_str_when_partial_byte_returns_error() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("0"),
+                    String::from("hash1") => Cow::Borrowed("0"),
                 },
             };
-            let error = SmallString::try_from(checksums).unwrap_err();
+            let error = String::try_from(checksums).unwrap_err();
             assert!(matches!(error, ParseError::InvalidQualifier));
         }
 
         #[test]
         fn try_into_str_returns_algorithms_in_order_with_lowercase_hex_bytes() {
-            let mut expected = SmallString::default();
+            let mut expected = String::default();
             for i in 0..10 {
                 if !expected.is_empty() {
                     expected.push(',');
@@ -494,7 +494,7 @@ mod tests {
             for i in (0..10u8).rev() {
                 checksums.insert(&format!("HASH{i}"), [i]);
             }
-            let actual = SmallString::try_from(checksums).unwrap();
+            let actual = String::try_from(checksums).unwrap();
 
             assert_eq!(expected, actual);
         }
@@ -503,8 +503,8 @@ mod tests {
         fn iter_iterates_entries() {
             let checksums = Checksum {
                 algorithms: hashmap! {
-                    SmallString::from("hash1") => Cow::Borrowed("01"),
-                    SmallString::from("hash2") => Cow::Borrowed("02"),
+                    String::from("hash1") => Cow::Borrowed("01"),
+                    String::from("hash2") => Cow::Borrowed("02"),
                 },
             };
             let mut entries: Vec<_> = checksums.iter().collect();

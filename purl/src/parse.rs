@@ -9,7 +9,7 @@ use percent_encoding::percent_decode_str;
 
 use crate::qualifiers::Entry;
 use crate::{
-    is_valid_package_type, GenericPurl, GenericPurlBuilder, PurlParts, PurlShape, SmallString,
+    is_valid_package_type, GenericPurl, GenericPurlBuilder, PurlParts, PurlShape,
 };
 
 /// An error returned when trying to parse an invalid PURL.
@@ -231,10 +231,10 @@ where
     }
 }
 
-fn decode_subpath(subpath: &str) -> Result<SmallString, ParseError> {
+fn decode_subpath(subpath: &str) -> Result<String, ParseError> {
     let subpath = subpath.trim_matches('/');
 
-    let mut rebuilt = SmallString::new();
+    let mut rebuilt = String::new();
     for segment in subpath.split('/') {
         if segment.is_empty() {
             continue;
@@ -276,10 +276,10 @@ fn decode_qualifiers(s: &str, parts: &mut PurlParts) -> Result<(), ParseError> {
     Ok(())
 }
 
-fn decode_namespace(namespace: &str) -> Result<SmallString, ParseError> {
+fn decode_namespace(namespace: &str) -> Result<String, ParseError> {
     let namespace = namespace.trim_matches('/');
 
-    let mut rebuilt = SmallString::new();
+    let mut rebuilt = String::new();
     for segment in namespace.split('/') {
         if segment.is_empty() {
             continue;

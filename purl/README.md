@@ -52,4 +52,3 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
 - package-type: [`PackageType`] and related types
 - serde: PURLs can be serialized and deserialized from strings
-- smartstring: The smartstring crate is used to reduce heap allocations
