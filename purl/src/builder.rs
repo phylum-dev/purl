@@ -35,10 +35,7 @@ impl<T> GenericPurlBuilder<T> {
     where
         String: From<S>,
     {
-        Self {
-            package_type,
-            parts: PurlParts { name: String::from(name), ..Default::default() },
-        }
+        Self { package_type, parts: PurlParts { name: String::from(name), ..Default::default() } }
     }
 
     /// Set the package type.

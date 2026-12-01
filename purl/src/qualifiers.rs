@@ -244,10 +244,7 @@ impl Qualifiers {
     ///
     /// This method panics if the [`KnownQualifierKey::KEY`] is not a valid
     /// qualifier key.
-    pub fn try_insert_typed<Q>(
-        &mut self,
-        value: Q,
-    ) -> Result<(), <String as TryFrom<Q>>::Error>
+    pub fn try_insert_typed<Q>(&mut self, value: Q) -> Result<(), <String as TryFrom<Q>>::Error>
     where
         Q: KnownQualifierKey,
         String: TryFrom<Q>,

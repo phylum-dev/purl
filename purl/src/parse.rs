@@ -8,9 +8,7 @@ use std::str::FromStr;
 use percent_encoding::percent_decode_str;
 
 use crate::qualifiers::Entry;
-use crate::{
-    is_valid_package_type, GenericPurl, GenericPurlBuilder, PurlParts, PurlShape,
-};
+use crate::{is_valid_package_type, GenericPurl, GenericPurlBuilder, PurlParts, PurlShape};
 
 /// An error returned when trying to parse an invalid PURL.
 #[derive(Debug, thiserror::Error)]
