@@ -42,8 +42,8 @@ where
             f,
             "pkg:{}/",
             // The PURL spec says the type must _not_ be encoded.
-            // Technically, it is encoded, but we validated that it doesn't contain any characters
-            // that would require being encoded.
+            // Technically, it is encoded, but we validated that it doesn't
+            // contain any characters that would require being encoded.
             package_type,
         )?;
 

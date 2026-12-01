@@ -20,7 +20,8 @@ const PHYLUM_TEST_SUITE_DATA: &str = include_str!("generate_tests/phylum-test-su
 const BLACKLIST: &[&str] = &[
     // NuGet package names are not case sensitive. package-url/purl-spec#226
     "nuget names are case sensitive",
-    // These tests fail because we don't support type-specific rules for these types.
+    // These tests fail because we don't support type-specific rules for these
+    // types.
     "Hugging Face model with various cases",
     "MLflow model tracked in Azure Databricks (case insensitive)",
     "bitbucket namespace and name should be lowercased",
