@@ -9,9 +9,7 @@ use phf::phf_map;
 use serde::{Deserialize, Serialize};
 use unicase::UniCase;
 
-use crate::{
-    lowercase_in_place, GenericPurl, GenericPurlBuilder, ParseError, PurlField, PurlShape,
-};
+use crate::{GenericPurl, GenericPurlBuilder, ParseError, PurlField, PurlShape};
 
 /// A PURL that supports the known package types.
 ///
@@ -255,7 +253,7 @@ impl PurlShape for PackageType {
                 }
             },
             PackageType::NuGet => {
-                lowercase_in_place(&mut parts.name);
+                parts.name = parts.name.to_lowercase();
             },
             PackageType::PyPI => {
                 fix_pypi_name(&mut parts.name);
@@ -285,7 +283,7 @@ fn fix_pypi_name(name: &mut String) {
         }
         *name = result;
     } else {
-        lowercase_in_place(name)
+        *name = name.to_lowercase();
     }
 }
 

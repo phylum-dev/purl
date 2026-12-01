@@ -23,7 +23,7 @@ pub mod qualifiers;
 /// (see also [`Purl`])
 ///
 /// If you don't care about package-type-specific behavior, you can use
-/// [`String`], [`Cow<str>`].
+/// [`String`] or [`Cow<str>`].
 ///
 /// # Example
 ///
@@ -382,16 +382,6 @@ fn is_valid_package_type(package_type: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || ALLOWED_SPECIAL_CHARS.contains(&c))
 }
 
-/// Try to convert a `String` to lowercase without allocating.
-fn lowercase_in_place(s: &mut String) {
-    let has_non_ascii_upper = s.chars().any(|c| !c.is_ascii() && c.is_uppercase());
-    if has_non_ascii_upper {
-        *s = s.to_lowercase();
-    } else {
-        s.make_ascii_lowercase();
-    }
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -488,27 +478,6 @@ mod tests {
             .unwrap();
         let round_trip = original.clone().into_builder().build().unwrap();
         assert_eq!(original, round_trip);
-    }
-
-    #[test]
-    fn lowercase_in_place_when_lower_does_nothing() {
-        let mut lower = String::from("a");
-        lowercase_in_place(&mut lower);
-        assert_eq!("a", &lower);
-    }
-
-    #[test]
-    fn lowercase_in_place_when_upper_ascii_lowercases() {
-        let mut lower = String::from("A");
-        lowercase_in_place(&mut lower);
-        assert_eq!("a", &lower);
-    }
-
-    #[test]
-    fn lowercase_in_place_when_upper_unicode_lowercases() {
-        let mut lower = String::from("Æ");
-        lowercase_in_place(&mut lower);
-        assert_eq!("æ", &lower);
     }
 
     #[test]
