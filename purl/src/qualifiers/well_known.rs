@@ -8,7 +8,7 @@ use std::ops::Deref;
 
 use hex::{FromHex, ToHex};
 
-use crate::{copy_as_lowercase, ParseError};
+use crate::ParseError;
 
 pub mod gem;
 pub mod maven;
@@ -45,7 +45,7 @@ macro_rules! str_ref_qualifier {
             }
         }
 
-        impl<'a> From<$type_name<'a>> for std::string::String {
+        impl<'a> From<$type_name<'a>> for String {
             fn from(value: $type_name<'a>) -> Self {
                 Self::from(<&'a str>::from(value))
             }
@@ -115,7 +115,7 @@ impl<'a> TryFrom<&'a str> for Checksum<'a> {
                 return Err(ParseError::InvalidQualifier);
             };
 
-            let algorithm = copy_as_lowercase(algorithm);
+            let algorithm = algorithm.to_lowercase();
 
             if algorithms.insert(algorithm, Cow::Borrowed(bytes)).is_some() {
                 // Duplicate algorithm.
@@ -193,7 +193,7 @@ impl Checksum<'_> {
         if let Some(v) = self.algorithms.get_mut(algorithm) {
             *v = Cow::Owned(value);
         } else {
-            self.algorithms.insert(copy_as_lowercase(algorithm), Cow::Owned(value));
+            self.algorithms.insert(algorithm.to_lowercase(), Cow::Owned(value));
         }
     }
 

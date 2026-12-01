@@ -23,7 +23,7 @@ pub mod qualifiers;
 /// (see also [`Purl`])
 ///
 /// If you don't care about package-type-specific behavior, you can use
-/// [`String`], [`Cow<str>`], or [`String`].
+/// [`String`], [`Cow<str>`].
 ///
 /// # Example
 ///
@@ -384,59 +384,11 @@ fn is_valid_package_type(package_type: &str) -> bool {
 
 /// Try to convert a `String` to lowercase without allocating.
 fn lowercase_in_place(s: &mut String) {
-    enum State {
-        Lower,
-        MixedAscii,
-        MixedUnicode,
-    }
-    let mut state = State::Lower;
-    for c in s.chars() {
-        if c.is_uppercase() {
-            if c.is_ascii() {
-                state = State::MixedAscii;
-            } else {
-                state = State::MixedUnicode;
-                break;
-            }
-        }
-    }
-    match state {
-        State::Lower => {},
-        State::MixedAscii => {
-            s.make_ascii_lowercase();
-        },
-        State::MixedUnicode => {
-            *s = s.chars().flat_map(|c| c.to_lowercase()).collect();
-        },
-    }
-}
-
-/// Try to convert a `&str` to a lowercase `String` without allocating.
-fn copy_as_lowercase(s: &str) -> String {
-    enum State {
-        Lower,
-        MixedAscii,
-        MixedUnicode,
-    }
-    let mut state = State::Lower;
-    for c in s.chars() {
-        if c.is_uppercase() {
-            if c.is_ascii() {
-                state = State::MixedAscii;
-            } else {
-                state = State::MixedUnicode;
-                break;
-            }
-        }
-    }
-    match state {
-        State::Lower => String::from(s),
-        State::MixedAscii => {
-            let mut v = String::from(s);
-            v.make_ascii_lowercase();
-            v
-        },
-        State::MixedUnicode => s.chars().flat_map(|c| c.to_lowercase()).collect(),
+    let has_non_ascii_upper = s.chars().any(|c| !c.is_ascii() && c.is_uppercase());
+    if has_non_ascii_upper {
+        *s = s.to_lowercase();
+    } else {
+        s.make_ascii_lowercase();
     }
 }
 
@@ -509,7 +461,7 @@ mod tests {
 
     #[test]
     fn smallstring_shape_converts_to_lower() {
-        let purl = GenericPurlBuilder::new(String::from("TEST"), "name")
+        let purl = GenericPurlBuilder::new("TEST".to_owned(), "name")
             .build()
             .expect("Could not build PURL");
         assert_eq!("test", purl.package_type());
@@ -556,27 +508,6 @@ mod tests {
     fn lowercase_in_place_when_upper_unicode_lowercases() {
         let mut lower = String::from("Æ");
         lowercase_in_place(&mut lower);
-        assert_eq!("æ", &lower);
-    }
-
-    #[test]
-    fn copy_as_lowercase_when_lower_does_nothing() {
-        let upper = "a";
-        let lower = copy_as_lowercase(upper);
-        assert_eq!("a", &lower);
-    }
-
-    #[test]
-    fn copy_as_lowercase_when_upper_ascii_lowercases() {
-        let upper = "A";
-        let lower = copy_as_lowercase(upper);
-        assert_eq!("a", &lower);
-    }
-
-    #[test]
-    fn copy_as_lowercase_when_upper_unicode_lowercases() {
-        let upper = "Æ";
-        let lower = copy_as_lowercase(upper);
         assert_eq!("æ", &lower);
     }
 
