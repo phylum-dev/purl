@@ -382,6 +382,34 @@ fn is_valid_package_type(package_type: &str) -> bool {
             .all(|c| c.is_ascii_alphanumeric() || ALLOWED_SPECIAL_CHARS.contains(&c))
 }
 
+fn lowercase_in_place(s: &mut String) {
+    enum State {
+        Lower,
+        MixedAscii,
+        MixedUnicode,
+    }
+    let mut state = State::Lower;
+    for c in s.chars() {
+        if c.is_uppercase() {
+            if c.is_ascii() {
+                state = State::MixedAscii;
+            } else {
+                state = State::MixedUnicode;
+                break;
+            }
+        }
+    }
+    match state {
+        State::Lower => {},
+        State::MixedAscii => {
+            s.make_ascii_lowercase();
+        },
+        State::MixedUnicode => {
+            *s = s.chars().flat_map(|c| c.to_lowercase()).collect();
+        },
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -478,6 +506,27 @@ mod tests {
             .unwrap();
         let round_trip = original.clone().into_builder().build().unwrap();
         assert_eq!(original, round_trip);
+    }
+
+    #[test]
+    fn lowercase_in_place_when_lower_does_nothing() {
+        let mut lower = String::from("a");
+        lowercase_in_place(&mut lower);
+        assert_eq!("a", &lower);
+    }
+
+    #[test]
+    fn lowercase_in_place_when_upper_ascii_lowercases() {
+        let mut lower = String::from("A");
+        lowercase_in_place(&mut lower);
+        assert_eq!("a", &lower);
+    }
+
+    #[test]
+    fn lowercase_in_place_when_upper_unicode_lowercases() {
+        let mut lower = String::from("Æ");
+        lowercase_in_place(&mut lower);
+        assert_eq!("æ", &lower);
     }
 
     #[test]
