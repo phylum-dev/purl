@@ -9,7 +9,9 @@ use phf::phf_map;
 use serde::{Deserialize, Serialize};
 use unicase::UniCase;
 
-use crate::{lowercase_in_place, GenericPurl, GenericPurlBuilder, ParseError, PurlField, PurlShape};
+use crate::{
+    lowercase_in_place, GenericPurl, GenericPurlBuilder, ParseError, PurlField, PurlShape,
+};
 
 /// A PURL that supports the known package types.
 ///
