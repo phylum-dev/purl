@@ -488,7 +488,7 @@ mod tests {
 
     #[test]
     fn smallstring_shape_disallows_invalid_names() {
-        let error = GenericPurlBuilder::new(String::from("!"), "name")
+        let error = GenericPurlBuilder::new("!".to_owned(), "name")
             .build()
             .expect_err("Build with invalid type should have failed");
         assert!(matches!(error, ParseError::InvalidPackageType), "Got unexpected error {}", error,);
@@ -510,21 +510,21 @@ mod tests {
 
     #[test]
     fn lowercase_in_place_when_lower_does_nothing() {
-        let mut lower = String::from("a");
+        let mut lower = "a".to_owned();
         lowercase_in_place(&mut lower);
         assert_eq!("a", &lower);
     }
 
     #[test]
     fn lowercase_in_place_when_upper_ascii_lowercases() {
-        let mut lower = String::from("A");
+        let mut lower = "A".to_owned();
         lowercase_in_place(&mut lower);
         assert_eq!("a", &lower);
     }
 
     #[test]
     fn lowercase_in_place_when_upper_unicode_lowercases() {
-        let mut lower = String::from("Æ");
+        let mut lower = "Æ".to_owned();
         lowercase_in_place(&mut lower);
         assert_eq!("æ", &lower);
     }

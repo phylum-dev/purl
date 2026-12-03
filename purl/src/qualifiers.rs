@@ -557,8 +557,7 @@ enum MixedQualifierKey<S> {
 impl<S> MixedQualifierKey<S> {
     /// Convert the `QualifierName` into a `String`.
     ///
-    /// If `s` is a `String` or `String` it can be consumed without
-    /// copying.
+    /// If `s` is a `String` it can be consumed without copying.
     #[must_use]
     fn into_key(self) -> QualifierKey
     where
