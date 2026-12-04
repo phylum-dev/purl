@@ -11,7 +11,6 @@ use unicase::UniCase;
 
 use crate::{
     lowercase_in_place, GenericPurl, GenericPurlBuilder, ParseError, PurlField, PurlShape,
-    SmallString,
 };
 
 /// A PURL that supports the known package types.
@@ -266,12 +265,12 @@ impl PurlShape for PackageType {
     }
 }
 
-fn fix_pypi_name(name: &mut SmallString) {
+fn fix_pypi_name(name: &mut String) {
     // https://packaging.python.org/en/latest/specifications/name-normalization/#name-normalization
     // Replace runs of consecutive ".-_" characters with a single "-".
     const DASH_CHARACTERS: &[char] = &['-', '_', '.'];
     if name.contains(DASH_CHARACTERS) {
-        let mut result = SmallString::new();
+        let mut result = String::new();
         let mut in_dash = false;
         for c in name.chars() {
             if DASH_CHARACTERS.contains(&c) {

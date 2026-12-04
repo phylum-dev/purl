@@ -1,5 +1,5 @@
 use crate::qualifiers::well_known::{Checksum, KnownQualifierKey};
-use crate::{GenericPurl, ParseError, PurlParts, PurlShape, SmallString};
+use crate::{GenericPurl, ParseError, PurlParts, PurlShape};
 
 /// A mutable, potentially invalid PURL.
 ///
@@ -33,12 +33,9 @@ impl<T> GenericPurlBuilder<T> {
     /// Initialize a new PURL builder.
     pub fn new<S>(package_type: T, name: S) -> Self
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
-        Self {
-            package_type,
-            parts: PurlParts { name: SmallString::from(name), ..Default::default() },
-        }
+        Self { package_type, parts: PurlParts { name: String::from(name), ..Default::default() } }
     }
 
     /// Set the package type.
@@ -52,9 +49,9 @@ impl<T> GenericPurlBuilder<T> {
     /// Passing `""` unsets the namespace.
     pub fn with_namespace<S>(mut self, new: S) -> Self
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
-        self.parts.namespace = SmallString::from(new);
+        self.parts.namespace = String::from(new);
         self
     }
 
@@ -69,9 +66,9 @@ impl<T> GenericPurlBuilder<T> {
     /// Set the name.
     pub fn with_name<S>(mut self, new: S) -> Self
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
-        self.parts.name = SmallString::from(new);
+        self.parts.name = String::from(new);
         self
     }
 
@@ -80,9 +77,9 @@ impl<T> GenericPurlBuilder<T> {
     /// Passing `""` unsets the version.
     pub fn with_version<S>(mut self, new: S) -> Self
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
-        self.parts.version = SmallString::from(new);
+        self.parts.version = String::from(new);
         self
     }
 
@@ -100,7 +97,7 @@ impl<T> GenericPurlBuilder<T> {
     pub fn with_qualifier<K, V>(mut self, k: K, v: V) -> Result<Self, ParseError>
     where
         K: AsRef<str>,
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
         self.parts.qualifiers.insert(k, v)?;
         Ok(self)
@@ -112,7 +109,7 @@ impl<T> GenericPurlBuilder<T> {
     pub fn with_typed_qualifier<Q>(mut self, v: Option<Q>) -> Self
     where
         Q: KnownQualifierKey,
-        SmallString: From<Q>,
+        String: From<Q>,
     {
         match v {
             Some(v) => {
@@ -131,10 +128,10 @@ impl<T> GenericPurlBuilder<T> {
     pub fn try_with_typed_qualifier<Q>(
         mut self,
         v: Option<Q>,
-    ) -> Result<Self, <SmallString as TryFrom<Q>>::Error>
+    ) -> Result<Self, <String as TryFrom<Q>>::Error>
     where
         Q: KnownQualifierKey,
-        SmallString: TryFrom<Q>,
+        String: TryFrom<Q>,
     {
         match v {
             Some(v) => {
@@ -169,14 +166,14 @@ impl<T> GenericPurlBuilder<T> {
     /// Passing `""` will unset the subpath.
     pub fn with_subpath<S>(mut self, new: S) -> Self
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
-        let new = SmallString::from(new);
+        let new = String::from(new);
 
         // PURL subpaths are forbidden to contain these segments.
         // The parsing spec says to remove them, so remove them here too.
         let new = if new.split('/').any(|segment| ["", ".", ".."].contains(&segment)) {
-            let mut cleaned = SmallString::new();
+            let mut cleaned = String::new();
             let mut segments = new.split('/').filter(|segment| !["", ".", ".."].contains(segment));
             if let Some(first) = segments.next() {
                 cleaned.push_str(first);
@@ -225,7 +222,7 @@ impl<T> GenericPurlBuilder<T> {
             // borrow of `self.parts.qualifiers` ends in the middle
             // of `try_insert_typed` before the mutable borrow is
             // required.
-            self.parts.qualifiers.insert(Checksum::KEY, SmallString::try_from(checksum)?)?;
+            self.parts.qualifiers.insert(Checksum::KEY, String::try_from(checksum)?)?;
         }
 
         let GenericPurlBuilder { package_type, parts } = self;

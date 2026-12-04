@@ -6,7 +6,7 @@ use std::ops::{Deref, Index, IndexMut};
 use std::{mem, slice};
 
 use self::well_known::KnownQualifierKey;
-use crate::{ParseError, SmallString};
+use crate::ParseError;
 
 pub mod well_known;
 
@@ -19,7 +19,7 @@ pub mod well_known;
 /// (lowercase). Uppercase keys are automatically converted to lowercase.
 #[derive(Clone, Debug, Default, Eq, Hash, PartialEq, PartialOrd, Ord)]
 pub struct Qualifiers {
-    qualifiers: Vec<(QualifierKey, SmallString)>,
+    qualifiers: Vec<(QualifierKey, String)>,
 }
 
 impl Qualifiers {
@@ -35,7 +35,7 @@ impl Qualifiers {
         I: IntoIterator<Item = (K, V)>,
         K: AsRef<str>,
         V: AsRef<str>,
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
         let items = items.into_iter();
         let mut this = Qualifiers::with_capacity(items.size_hint().0);
@@ -177,7 +177,7 @@ impl Qualifiers {
     }
 
     /// Get a qualifier.
-    pub fn get_mut<K>(&mut self, key: K) -> Option<&mut SmallString>
+    pub fn get_mut<K>(&mut self, key: K) -> Option<&mut String>
     where
         K: AsRef<str>,
     {
@@ -204,19 +204,19 @@ impl Qualifiers {
     }
 
     /// Set a qualifier.
-    pub fn insert<K, V>(&mut self, key: K, v: V) -> Result<&mut SmallString, ParseError>
+    pub fn insert<K, V>(&mut self, key: K, v: V) -> Result<&mut String, ParseError>
     where
         K: AsRef<str>,
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
         let key = check_qualifier_key(key)?;
         let index = match self.search(&key) {
             Ok(i) => {
-                self.qualifiers[i].1 = SmallString::from(v);
+                self.qualifiers[i].1 = String::from(v);
                 i
             },
             Err(i) => {
-                self.qualifiers.insert(i, (key.into_key(), SmallString::from(v)));
+                self.qualifiers.insert(i, (key.into_key(), String::from(v)));
                 i
             },
         };
@@ -232,7 +232,7 @@ impl Qualifiers {
     pub fn insert_typed<Q>(&mut self, value: Q)
     where
         Q: KnownQualifierKey,
-        SmallString: From<Q>,
+        String: From<Q>,
     {
         // Rust 1.68.1 gets confused without this type annotation.
         self.insert::<&'static str, _>(Q::KEY, value).unwrap();
@@ -244,21 +244,18 @@ impl Qualifiers {
     ///
     /// This method panics if the [`KnownQualifierKey::KEY`] is not a valid
     /// qualifier key.
-    pub fn try_insert_typed<Q>(
-        &mut self,
-        value: Q,
-    ) -> Result<(), <SmallString as TryFrom<Q>>::Error>
+    pub fn try_insert_typed<Q>(&mut self, value: Q) -> Result<(), <String as TryFrom<Q>>::Error>
     where
         Q: KnownQualifierKey,
-        SmallString: TryFrom<Q>,
+        String: TryFrom<Q>,
     {
-        let value = SmallString::try_from(value)?;
+        let value = String::try_from(value)?;
         self.insert(Q::KEY, value).unwrap();
         Ok(())
     }
 
     /// Unset a qualifier.
-    pub fn remove<S>(&mut self, key: S) -> Option<SmallString>
+    pub fn remove<S>(&mut self, key: S) -> Option<String>
     where
         S: AsRef<str>,
     {
@@ -288,7 +285,7 @@ impl Qualifiers {
     /// Retain only qualifiers that match the given predicate.
     pub fn retain_mut<F>(&mut self, mut f: F)
     where
-        F: FnMut(&QualifierKey, &mut SmallString) -> bool,
+        F: FnMut(&QualifierKey, &mut String) -> bool,
     {
         self.qualifiers.retain_mut(move |q| f(&q.0, &mut q.1));
     }
@@ -305,7 +302,7 @@ impl<'a> IntoIterator for &'a Qualifiers {
 
 impl<'a> IntoIterator for &'a mut Qualifiers {
     type IntoIter = IterMut<'a>;
-    type Item = (&'a QualifierKey, &'a mut SmallString);
+    type Item = (&'a QualifierKey, &'a mut String);
 
     fn into_iter(self) -> Self::IntoIter {
         self.iter_mut()
@@ -316,7 +313,7 @@ impl<'a> IntoIterator for &'a mut Qualifiers {
 ///
 /// Comparisons between this type and other types are case insensitive.
 #[derive(Clone, Debug, Default, Eq, Hash, Ord)]
-pub struct QualifierKey(SmallString);
+pub struct QualifierKey(String);
 
 impl<S> PartialEq<S> for QualifierKey
 where
@@ -351,15 +348,15 @@ impl AsRef<str> for QualifierKey {
     }
 }
 
-impl From<QualifierKey> for SmallString {
+impl From<QualifierKey> for String {
     fn from(value: QualifierKey) -> Self {
-        SmallString::from(value.0)
+        value.0
     }
 }
 
-impl From<&QualifierKey> for SmallString {
+impl From<&QualifierKey> for String {
     fn from(value: &QualifierKey) -> Self {
-        SmallString::from(value.as_str())
+        String::from(value.as_str())
     }
 }
 
@@ -380,9 +377,9 @@ impl<'a, K> Entry<'a, K> {
     /// If the qualifier does not exist, create it by inserting `default`.
     ///
     /// Returns a mutable reference to the value of the qualifier.
-    pub fn or_insert<V>(self, default: V) -> &'a mut SmallString
+    pub fn or_insert<V>(self, default: V) -> &'a mut String
     where
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
         match self {
             Entry::Occupied(o) => o.into_mut(),
@@ -393,10 +390,10 @@ impl<'a, K> Entry<'a, K> {
     /// If the qualifier does not exist, create it by inserting `default()`.
     ///
     /// Returns a mutable reference to the value of the qualifier.
-    pub fn or_insert_with<F, V>(self, default: F) -> &'a mut SmallString
+    pub fn or_insert_with<F, V>(self, default: F) -> &'a mut String
     where
         F: FnOnce() -> V,
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
         match self {
             Entry::Occupied(o) => o.into_mut(),
@@ -407,7 +404,7 @@ impl<'a, K> Entry<'a, K> {
     /// If the qualifier exists, modify it by calling `f()`.
     pub fn and_modify<F>(mut self, f: F) -> Self
     where
-        F: FnOnce(&mut SmallString),
+        F: FnOnce(&mut String),
     {
         match &mut self {
             Entry::Occupied(ref mut o) => f(o.get_mut()),
@@ -419,14 +416,14 @@ impl<'a, K> Entry<'a, K> {
 
 /// A representation of a qualifier that exists in the list.
 pub struct OccupiedEntry<'a, K> {
-    qualifiers: &'a mut Vec<(QualifierKey, SmallString)>,
+    qualifiers: &'a mut Vec<(QualifierKey, String)>,
     index: usize,
     key: PhantomData<K>,
 }
 
 impl<'a, K> OccupiedEntry<'a, K> {
     /// Remove the qualifier from the list and return it as a key-value pair.
-    pub fn remove_entry(self) -> (SmallString, SmallString) {
+    pub fn remove_entry(self) -> (String, String) {
         let (k, v) = self.qualifiers.remove(self.index);
         (k.0, v)
     }
@@ -437,56 +434,56 @@ impl<'a, K> OccupiedEntry<'a, K> {
     }
 
     /// Get the value of the qualifier.
-    pub fn get_mut(&mut self) -> &mut SmallString {
+    pub fn get_mut(&mut self) -> &mut String {
         &mut self.qualifiers[self.index].1
     }
 
     /// Convert this entry into a mutable reference to the qualifier's value.
     ///
     /// This is similar to [`Self::get_mut()`] but has different lifetimes.
-    pub fn into_mut(self) -> &'a mut SmallString {
+    pub fn into_mut(self) -> &'a mut String {
         &mut self.qualifiers[self.index].1
     }
 
     /// Overwrite the value of the qualifier.
     ///
     /// The previous value is returned.
-    pub fn insert<V>(&mut self, value: V) -> SmallString
+    pub fn insert<V>(&mut self, value: V) -> String
     where
-        SmallString: From<V>,
+        String: From<V>,
     {
-        let mut v = SmallString::from(value);
+        let mut v = String::from(value);
         mem::swap(&mut v, &mut self.qualifiers[self.index].1);
         v
     }
 
     /// Remove the qualifier from the list and return its value.
-    pub fn remove(self) -> SmallString {
+    pub fn remove(self) -> String {
         self.qualifiers.remove(self.index).1
     }
 }
 
 /// A representation of a qualifier that does not exist in the list.
 pub struct VacantEntry<'a, K> {
-    qualifiers: &'a mut Vec<(QualifierKey, SmallString)>,
+    qualifiers: &'a mut Vec<(QualifierKey, String)>,
     index: usize,
     key: MixedQualifierKey<K>,
 }
 
 impl<'a, K> VacantEntry<'a, K> {
     /// Insert the qualifier with `value`.
-    pub fn insert<V>(self, value: V) -> &'a mut SmallString
+    pub fn insert<V>(self, value: V) -> &'a mut String
     where
-        SmallString: From<K> + From<V>,
+        String: From<K> + From<V>,
     {
-        self.qualifiers.insert(self.index, (self.key.into_key(), SmallString::from(value)));
+        self.qualifiers.insert(self.index, (self.key.into_key(), String::from(value)));
         &mut self.qualifiers[self.index].1
     }
 }
 
 /// An iterator over the qualifier key value pairs.
 #[must_use]
-pub struct Iter<'a>(slice::Iter<'a, (QualifierKey, SmallString)>);
+pub struct Iter<'a>(slice::Iter<'a, (QualifierKey, String)>);
 
 impl<'a> Iterator for Iter<'a> {
     type Item = (&'a QualifierKey, &'a str);
@@ -519,10 +516,10 @@ fn is_valid_qualifier_name(k: &str) -> bool {
 
 /// An iterator over the qualifier key value pairs.
 #[must_use]
-pub struct IterMut<'a>(slice::IterMut<'a, (QualifierKey, SmallString)>);
+pub struct IterMut<'a>(slice::IterMut<'a, (QualifierKey, String)>);
 
 impl<'a> Iterator for IterMut<'a> {
-    type Item = (&'a QualifierKey, &'a mut SmallString);
+    type Item = (&'a QualifierKey, &'a mut String);
 
     fn next(&mut self) -> Option<Self::Item> {
         let (k, v) = self.0.next()?;
@@ -558,19 +555,18 @@ enum MixedQualifierKey<S> {
 }
 
 impl<S> MixedQualifierKey<S> {
-    /// Convert the `QualifierName` into a `SmallString`.
+    /// Convert the `QualifierName` into a `String`.
     ///
-    /// If `s` is a `SmallString` or `String` it can be consumed without
-    /// copying.
+    /// If `s` is a `String` it can be consumed without copying.
     #[must_use]
     fn into_key(self) -> QualifierKey
     where
-        SmallString: From<S>,
+        String: From<S>,
     {
         QualifierKey(match self {
-            MixedQualifierKey::Lower(s) => SmallString::from(s),
+            MixedQualifierKey::Lower(s) => String::from(s),
             MixedQualifierKey::Mixed(s) => {
-                let mut s = SmallString::from(s);
+                let mut s = String::from(s);
                 s.make_ascii_lowercase();
                 s
             },
@@ -609,7 +605,7 @@ impl<K> Index<K> for Qualifiers
 where
     K: AsRef<str>,
 {
-    type Output = SmallString;
+    type Output = String;
 
     fn index(&self, index: K) -> &Self::Output {
         let index = index.as_ref();
@@ -1004,9 +1000,9 @@ mod tests {
             const KEY: &'static str = "";
         }
 
-        impl From<Invalid> for SmallString {
+        impl From<Invalid> for String {
             fn from(_: Invalid) -> Self {
-                SmallString::from("invalid")
+                String::from("invalid")
             }
         }
 
